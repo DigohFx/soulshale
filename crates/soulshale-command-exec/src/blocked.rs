@@ -160,8 +160,11 @@ mod tests {
         .expect("default configuration");
         config.server.commands.bukkit_commands = true;
         config.server.debug.session_recording = true;
-        let mut d =
-            super::super::build_dispatcher(soulshale_command::limits::Limits::default(), &config);
+        let mut d = super::super::build_dispatcher(
+            soulshale_command::limits::Limits::default(),
+            &config,
+            &[],
+        );
         block(&mut d, blocked);
         d
     }

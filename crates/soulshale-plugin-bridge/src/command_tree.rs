@@ -308,7 +308,7 @@ mod tests {
             .expect("the default configuration");
             config.server.commands.bukkit_commands = bukkit;
             let limits = soulshale_command::limits::Limits::default;
-            let server = soulshale_command_exec::build_dispatcher(limits(), &config);
+            let server = soulshale_command_exec::build_dispatcher(limits(), &config, &[]);
             let mut dispatcher = server.clone();
             let trees = [
                 tree("tp", 0),

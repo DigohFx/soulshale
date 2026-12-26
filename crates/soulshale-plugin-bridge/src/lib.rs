@@ -260,6 +260,7 @@ pub fn load<T>(
             server_commands: soulshale_command_exec::build_dispatcher(
                 soulshale_command::limits::Limits::default(),
                 config,
+                &[],
             )
             .command_names(),
             constants: Some(soulshale_plugin_host::Constants(Arc::new(Constants::new(
