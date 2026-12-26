@@ -108,6 +108,7 @@ impl Server {
     fn rebuild_commands(&self) {
         let commands = super::builder::command_tree(
             &self.config,
+            &self.global.systems.packs.features,
             &self.global.plugin.plugins.command_trees(),
             &self.global.systems.blocked,
         );

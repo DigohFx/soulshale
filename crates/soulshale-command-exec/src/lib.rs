@@ -138,11 +138,12 @@ impl Systems {
 /// The command tree of the server: built once, shared by all worlds.
 pub type CommandDispatcher = soulshale_command::Dispatcher<CommandId>;
 
-/// Builds the dispatcher with the configured limits and commands; [`block`] follows once the
-/// plugins' commands are in it.
+/// Builds the dispatcher with the configured limits and commands and those of the experiments in
+/// `features` (the world's feature flags); [`block`] follows once the plugins' commands are in it.
 pub fn build_dispatcher(
     limits: soulshale_command::limits::Limits,
     config: &soulshale_config::Config,
+    features: &[String],
 ) -> CommandDispatcher {
     let mut dispatcher = CommandDispatcher::new();
     dispatcher.set_limits(limits);
@@ -150,6 +151,9 @@ pub fn build_dispatcher(
     let options = crate::syntax::ServerCommands {
         bukkit: server.commands.bukkit_commands,
         session: server.debug.session_recording,
+        minecart_improvements: features
+            .iter()
+            .any(|f| f == "minecraft:minecart_improvements"),
     };
     crate::syntax::register_server(&mut dispatcher, options);
     dispatcher

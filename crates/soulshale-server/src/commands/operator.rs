@@ -110,8 +110,16 @@ pub(crate) fn handle(
                 let Some(value) = deserialize(rule, &value) else {
                     continue;
                 };
-                level.values.rules.set(rule, value);
-                super::survival::on_game_rule_changed(&parts, &**frame, world, rule, value);
+                // `GameRules.set`; the operators are told either way.
+                if rule.enabled(level.entities.minecart_improvements) {
+                    level.values.rules.set(rule, value);
+                    super::survival::on_game_rule_changed(&parts, &**frame, world, rule, value);
+                } else {
+                    log::warn!(
+                        "Tried to set invalid game rule '{key}' to value '{}'",
+                        rule.serialize(value)
+                    );
+                }
                 broadcast_to_operators(global, rule, value);
             }
         }
@@ -126,6 +134,8 @@ pub(crate) fn handle(
             let values = RULES
                 .iter()
                 .enumerate()
+                // `GameRules.availableRules`.
+                .filter(|(i, _)| Rule(*i).enabled(level.entities.minecart_improvements))
                 .map(|(i, info)| GameRuleEntry {
                     rule: Identifier::vanilla(info.name),
                     value: Rule(i).serialize(rules.get(Rule(i))),

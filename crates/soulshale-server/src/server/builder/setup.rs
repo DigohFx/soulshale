@@ -299,13 +299,15 @@ pub(super) fn load_linked(
     })
 }
 
-/// The commands of the server and its plugins, without what `blocked` lists.
+/// The commands of the server, the experiments in `features` and the plugins, without what
+/// `blocked` lists.
 pub(in crate::server) fn command_tree(
     config: &soulshale_config::Config,
+    features: &[String],
     plugins: &[soulshale_plugin_host::CommandTree],
     blocked: &[String],
 ) -> crate::commands::CommandDispatcher {
-    let mut commands = crate::commands::build_dispatcher(command_limits(config), config);
+    let mut commands = crate::commands::build_dispatcher(command_limits(config), config, features);
     crate::plugins::command_tree::register(
         &mut commands,
         plugins,

@@ -39,6 +39,9 @@ version shows its section.
 - **Players with Minecraft 1.20.5 to 26.3 can join again when an experimental pack is on**
   (`trade_rebalance`, `redstone_experiments`, `minecart_improvements`). The minecarts of
   `minecart_improvements` also move for players with versions before 1.21.2.
+- **`/gamerule max_minecart_speed` works in worlds with the experiment `minecart_improvements`**, from
+  1 to 1000, as in Vanilla. In other worlds the game rules screen no longer lists the rule. The start
+  no longer warns about experiment packs without a `data` folder.
 - **Dense crowds of players take less computing time**, above all with the `vanilla` profile.
 - **The proxy needs less memory with many players:** about 50 instead of 70 MiB with 500 players in
   our test.
