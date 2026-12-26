@@ -919,12 +919,8 @@ fn new_global(
     let clock = Clock::new();
     let max_players = usize::try_from(config.properties.max_players).unwrap_or(0);
     let blocked = &config.server.commands.blocked;
-    let commands = command_tree(
-        config,
-        &parts.data_packs.features,
-        &parts.plugins.command_trees(),
-        blocked,
-    );
+    let features = &parts.data_packs.features;
+    let commands = command_tree(config, features, &parts.plugins.command_trees(), blocked);
     phases.lap("commands");
     let game = Arc::new(crate::packs::checked_game_data(packs, parts.opened_packs)?);
     let game_slot = crate::global::GameSlot::new(Arc::clone(&game));

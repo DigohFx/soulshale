@@ -25,6 +25,21 @@ use crate::world::WorldId;
 /// `Permissions.COMMANDS_GAMEMASTER`.
 const GAMEMASTER: u8 = 2;
 
+/// `sendGameRuleValues`: the rules the world has (`GameRules.availableRules`) and their values.
+fn game_rule_values(level: &Level) -> GameRuleValues {
+    let rules = &level.values.rules;
+    let values = RULES
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| Rule(*i).enabled(level.entities.minecart_improvements))
+        .map(|(i, info)| GameRuleEntry {
+            rule: Identifier::vanilla(info.name),
+            value: Rule(i).serialize(rules.get(Rule(i))),
+        })
+        .collect();
+    GameRuleValues { values }
+}
+
 /// Handles one operator screen request of the player `id` of this world.
 pub(crate) fn handle(
     level: &mut Level,
@@ -130,18 +145,7 @@ pub(crate) fn handle(
                 );
                 return;
             }
-            let rules = &level.values.rules;
-            let values = RULES
-                .iter()
-                .enumerate()
-                // `GameRules.availableRules`.
-                .filter(|(i, _)| Rule(*i).enabled(level.entities.minecart_improvements))
-                .map(|(i, info)| GameRuleEntry {
-                    rule: Identifier::vanilla(info.name),
-                    value: Rule(i).serialize(rules.get(Rule(i))),
-                })
-                .collect();
-            sink.send(&GameRuleValues { values });
+            sink.send(&game_rule_values(level));
         }
         AdminRequest::BlockEntityTagQuery {
             transaction_id,
