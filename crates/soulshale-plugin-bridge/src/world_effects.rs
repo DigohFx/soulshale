@@ -167,10 +167,10 @@ fn indirect_source(
 /// creeper explode), before the call returns as on Paper: the next explosion would end this one
 /// early, with every push before its damage and the damage without its source.
 pub(super) fn settle_explosion(w: &mut PluginWorld<'_>) {
-    if w.0.level_mut().explosion_waits()
-        && let Ok(ports) = w.0.ports_mut()
-    {
-        ports.after_explosion();
+    if w.0.level_mut().explosion_waits() {
+        let dimension = w.0.dimension().to_owned();
+        let (level, frame) = w.0.level_and_frame();
+        frame.settle_explosion(level, &dimension);
     }
 }
 

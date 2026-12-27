@@ -37,6 +37,9 @@ const NESTED: [u128; 2] = [16, 17];
 const HURT: [u128; 2] = [19, 20];
 /// What stands beside each of [`HURT`].
 const BESIDE: [[u128; 2]; 2] = [[21, 22], [23, 24]];
+/// As [`HURT`], by two commands of a function.
+const BY_COMMAND: [u128; 2] = [25, 26];
+const ASIDE: [[u128; 2]; 2] = [[27, 28], [29, 30]];
 /// Stands in [`SEEN`] for the blocks of an explosion.
 const BLOCKS: u128 = 18;
 
@@ -133,7 +136,15 @@ fn each_entity_of_an_explosion_is_hurt_and_pushed_before_the_next() {
     ) {
         return;
     }
-    let (dir, mut server) = start("explosion-turns", "");
+    let dir = new_dir("explosion-turns");
+    let functions = dir.join("world/datapacks/trial/data/trial/function");
+    fs::create_dir_all(&functions).unwrap();
+    let meta = r#"{"pack": {"description": "T", "min_format": 100, "max_format": 9999}}"#;
+    fs::write(dir.join("world/datapacks/trial/pack.mcmeta"), meta).unwrap();
+    let damage = |uuid: &u128| format!("damage 00000000-0000-0000-0000-{uuid:012x} 1\n");
+    let both: String = BY_COMMAND.iter().map(damage).collect();
+    fs::write(functions.join("both.mcfunction"), both).unwrap();
+    let mut server = start_in(&dir, "");
     let player = 0x52;
     let _inbound = server.join_unread("Watcher", player, None, 2);
     server.step_until_held(WorldId(0), player);
@@ -232,6 +243,7 @@ fn each_entity_of_an_explosion_is_hurt_and_pushed_before_the_next() {
         server.step_once();
     }
     explosions_of_a_handler_come_one_by_one(&mut server, player);
+    explosions_of_a_function_come_one_by_one(&mut server, player);
     server.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
@@ -294,20 +306,35 @@ fn explosions_of_a_handler_come_one_by_one(server: &mut Server, player: u128) {
     place_crystal(server, player, 220.0, HURT[1], BESIDE[1]);
     server.run_console_command("damage 00000000-0000-0000-0000-00000000000f 1");
     server.step_once();
-    let pair = |source, uuid| [((true, uuid), source), ((false, uuid), source)];
-    let crystal = |source, near: [u128; 2]| {
-        [
-            vec![((true, source), 0)],
-            near.map(|uuid| pair(source, uuid)).concat(),
-            vec![((false, BLOCKS), source)],
-        ]
-        .concat()
-    };
     let expected = [
         crystal(SECOND, NESTED),
-        pair(0, FAR).to_vec(),
+        vec![((true, FAR), 0), ((false, FAR), 0)],
         crystal(HURT[0], BESIDE[0]),
         crystal(HURT[1], BESIDE[1]),
     ];
     assert_eq!(events(), expected.concat());
+}
+
+/// Each command of a function ends the explosion it sets off before the next one runs.
+fn explosions_of_a_function_come_one_by_one(server: &mut Server, player: u128) {
+    place_crystal(server, player, 250.0, BY_COMMAND[0], ASIDE[0]);
+    place_crystal(server, player, 280.0, BY_COMMAND[1], ASIDE[1]);
+    server.run_console_command("function trial:both");
+    server.step_once();
+    let expected = [
+        crystal(BY_COMMAND[0], ASIDE[0]),
+        crystal(BY_COMMAND[1], ASIDE[1]),
+    ];
+    assert_eq!(events(), expected.concat());
+}
+
+/// The events of a crystal's explosion beside `near`.
+fn crystal(source: u128, near: [u128; 2]) -> Vec<((bool, u128), u128)> {
+    let pair = |uuid| [((true, uuid), source), ((false, uuid), source)];
+    [
+        vec![((true, source), 0)],
+        near.map(pair).concat(),
+        vec![((false, BLOCKS), source)],
+    ]
+    .concat()
 }
