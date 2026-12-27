@@ -16,6 +16,9 @@ version shows its section.
   push, then the next entity. An entity whose damage a plugin cancels is no longer pushed, and one
   that a plugin moves away or removes in between is no longer hit. Nothing changes without a plugin
   that listens to one of the two.
+- **Items, TNT, boats, minecarts and falling blocks at the edge of a block behave as in Vanilla.**
+  With their middle beside the bed or slime block they landed on, they now bounce, too. Before, the
+  block below their middle counted. Soul sand and honey blocks now slow down boats without a rider.
 - **Armor stands, item frames, paintings and cushions ignore the explosions they ignore in Vanilla.**
   An invisible armor stand is no longer pushed by any explosion, and a visible one no longer by wind
   charges, nor by creepers while `mob_griefing` is off. TNT in water no longer breaks item frames,
