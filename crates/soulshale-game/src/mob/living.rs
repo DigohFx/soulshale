@@ -338,7 +338,7 @@ fn tick_air(t: &mut Tick<'_, '_>) {
     let eye_in_water = t.mob_ref().fluids.eye_in_water;
     let max_air = t
         .ents
-        .max_air(t.id, crate::plugin_state::default_max_air(kind.type_id()));
+        .max_air(t.id, crate::mob_kind::default_max_air(kind.type_id()));
     // `increaseAirSupply`: a dolphin gets all its air at once.
     let refilled = if kind == super::Kind::Dolphin {
         max_air
