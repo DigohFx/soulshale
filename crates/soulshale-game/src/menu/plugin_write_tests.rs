@@ -759,7 +759,7 @@ fn plugin_crafter_prepares_its_result_and_keeps_it() {
             let logs = self.0.get(0).expect("slot").count;
             self.1.lock().expect("events").push((ev.flags, logs));
             let living = lent.play().is_some_and(|p| p.world().attributes.is_some());
-            *self.2.lock().expect("living") = living;
+            *self.2.lock().expect("living") &= living;
             if logs == 2 && self.0.get(8).is_some_and(|s| s.is_empty()) {
                 // One write through the container, one through the menu.
                 assert!(self.0.set(8, stack("dirt", 1)));
@@ -848,12 +848,19 @@ fn plugin_crafter_prepares_its_result_and_keeps_it() {
     super::set_cursor(&mut level, viewer, stack("oak_log", 1)).expect("open");
     assert_ne!(hooks.take(), []);
     // The tick's broadcast has the player out of the level, its handlers read it all the same.
+    *hooks.2.lock().expect("living") = true;
     store.set(6, stack("dirt", 1));
     super::broadcast_container_slots(&mut level, viewer);
     // The slot, and the one the handlers wrote in the last round; each once.
     assert_eq!(hooks.take(), [(CRAFTER, 2); 2]);
     super::broadcast_container_slots(&mut level, viewer);
     assert_eq!(hooks.take(), []);
+    // A result a plugin writes, then the one computed anew.
+    super::with_open_menu(&mut level, viewer, |slots, _| {
+        slots.container_set_item(None, 45, stack("dirt", 1));
+    });
+    super::broadcast_container_slots(&mut level, viewer);
+    assert_eq!(hooks.take(), [(CRAFTER, 2); 2]);
     assert!(*hooks.2.lock().expect("living"));
     store.set(6, crate::item::ItemStack::EMPTY);
     assert!(super::close_for(&mut level, viewer));
