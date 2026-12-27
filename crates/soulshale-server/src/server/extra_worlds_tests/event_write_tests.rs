@@ -741,3 +741,61 @@ fn an_item_moved_by_two_names_of_its_slot_is_there_once() {
     server.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// Brings a cow with `UUID` 5 back as a plugin's spawn consumer that loads a saved mob's data into
+/// the new one: what it finds of it, or why the server refused.
+fn bring_back(ctx: &Ctx<'_>, world: WorldHandle) -> soulshale_plugin::Result<Vec<String>> {
+    use soulshale_abi::entities::prop;
+    let kind = soulshale_plugin::Key::of("minecraft:cow")?;
+    let pos = Vec3 {
+        x: 8.5,
+        y: 90.0,
+        z: 8.5,
+    };
+    let draft = raw::entities::prepare_mob(ctx, world, kind.raw(), pos)?;
+    let nbt = r#"{UUID:[I;0,0,0,5],Health:5.0f,PersistenceRequired:1b,equipment:{head:{id:"minecraft:stone",count:1}},attributes:[{id:"minecraft:max_health",base:30.0d}]}"#;
+    let cow = match ctx
+        .world(world)
+        .spawn_prepared(draft, kind, pos, 0.0, 0.0, nbt)
+    {
+        Ok(cow) => cow,
+        Err(e) => return Ok(vec![e.to_string()]),
+    };
+    let number = |p| raw::entities::get(ctx, cow, p).map(|v| v.f.to_string());
+    Ok(vec![
+        cow.to_u128().to_string(),
+        number(prop::HEALTH)?,
+        number(prop::MAX_HEALTH)?,
+    ])
+}
+
+/// A prepared mob takes the health, attributes and equipment of the data given last (Prism's rollback
+/// of a killed mob); the same mob a second time is refused with the reason.
+#[test]
+fn a_prepared_mob_takes_the_data_of_a_saved_one() {
+    if !own_process::is_own(
+        module_path!(),
+        "a_prepared_mob_takes_the_data_of_a_saved_one",
+    ) {
+        return;
+    }
+    let (dir, mut server) = start("prepared-saved-mob", "");
+    let world = trader(&mut server);
+    scheduler::run_on(Owner::World(world), 0, move |ctx| {
+        raw::chunks::set_ticket(ctx, world, 0, 0, true)?;
+        raw::chunks::load(ctx, world, 0, 0)?;
+        let both = vec![bring_back(ctx, world)?, bring_back(ctx, world)?];
+        *SEEN.lock().unwrap() = both;
+        Ok(())
+    })
+    .unwrap();
+    server.step_once();
+    let seen = std::mem::take(&mut *SEEN.lock().unwrap());
+    assert_eq!(seen[0], ["5", "5", "30"]);
+    assert!(
+        seen[1][0].contains("commands.summon.failed.uuid"),
+        "{seen:?}"
+    );
+    server.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
