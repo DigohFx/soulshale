@@ -622,6 +622,19 @@ enum Meanwhile {
     Left,
 }
 
+/// Removes the gold on the ground: how many items it was.
+fn take_lying_gold(server: &mut Server) -> usize {
+    travel::on(server, WorldId(0), |w| {
+        let entities = w.entities_mut();
+        let ids: Vec<_> = entities.store.ids().collect();
+        let gold = ids.into_iter().filter(|&id| {
+            let item = entities.item(id).map(|item| item.stack.item);
+            item == Some(soulshale_data::item::ids::GOLD_INGOT.0) && entities.remove_by_plugin(id)
+        });
+        gold.count()
+    })
+}
+
 /// A slot has two names: a handler that empties it by one of them does not find the item by the
 /// other, and the item is there once whatever the game does before the writes apply.
 #[test]
@@ -705,10 +718,18 @@ fn an_item_moved_by_two_names_of_its_slot_is_there_once() {
         }
         drop(connected);
         let deadline = Instant::now() + WAIT;
-        while server.holds_player(WorldId(0), PLAYER) || !server.player_store.on_disk(PLAYER) {
+        while server.holds_player(WorldId(0), PLAYER) {
             assert!(Instant::now() < deadline, "the player did not leave");
             server.step_once();
         }
+        // The cursor of a player that leaves falls to the ground. The save can take more of these
+        // unthrottled ticks than an item lies there before it despawns.
+        let mut lying = take_lying_gold(&mut server);
+        while !server.player_store.on_disk(PLAYER) {
+            assert!(Instant::now() < deadline, "the player is not saved");
+            server.step_once();
+        }
+        lying += take_lying_gold(&mut server);
         if meanwhile == Meanwhile::Left {
             scheduler::run_on(Owner::World(world), 0, move |ctx| look(ctx, world)).unwrap();
             server.step_once();
@@ -717,17 +738,6 @@ fn an_item_moved_by_two_names_of_its_slot_is_there_once() {
             let gold = |s: &&Item| s.item == soulshale_data::item::ids::GOLD_INGOT.0;
             let kept = left.items.iter().chain(&left.ender_chest);
             let kept = kept.filter(gold).count();
-            // The cursor of a player that leaves falls to the ground.
-            let lying = travel::on(&mut server, WorldId(0), |w| {
-                let entities = w.entities_mut();
-                let ids: Vec<_> = entities.store.ids().collect();
-                let items = ids.into_iter().filter(|&id| {
-                    let item = entities.item(id).map(|item| item.stack.item);
-                    item == Some(soulshale_data::item::ids::GOLD_INGOT.0)
-                        && entities.remove_by_plugin(id)
-                });
-                items.count()
-            });
             let chest = std::mem::take(&mut *SEEN.lock().unwrap());
             let stored = chest[0].iter().filter(|s| *s == GOLD).count();
             assert_eq!(
