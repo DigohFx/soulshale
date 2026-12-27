@@ -2425,6 +2425,7 @@ dependencies = [
  "soulshale-world",
  "soulshale-worldgen",
  "tar",
+ "tikv-jemallocator",
  "tokio",
  "zip",
 ]
