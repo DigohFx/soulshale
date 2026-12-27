@@ -26,6 +26,9 @@ version shows its section.
   An invisible armor stand is no longer pushed by any explosion, and a visible one no longer by wind
   charges, nor by creepers while `mob_griefing` is off. TNT in water no longer breaks item frames,
   paintings and cushions. Plugins hear nothing about entities that ignore an explosion.
+- **Villagers decide in the same order as in Vanilla what to do first.** During work time they walk
+  to an item they want before they choose their next work, and at night a villager without a bed
+  looks for a village before it walks to an item. Before, it was the other way round.
 - **Explosions break leash knots, as in Vanilla.** Before, they stayed on their fence.
 - **A crash or kill while a player's file cannot be read no longer loses the player's last changes.**
   Until now they were only in memory during that time, so items could be missing or there twice
